@@ -1,0 +1,73 @@
+---
+# Global variables for all hosts
+
+# User configuration
+user_email: "doylegriffin32@gmail.com"
+user_full_name: "Griffin"
+
+# Shell configuration
+default_shell: "/usr/bin/zsh"
+install_oh_my_zsh: true
+
+# Development tools
+install_node: true
+install_docker: true
+install_github_cli: true
+
+# Package lists by OS family
+arch_packages:
+  - base-devel
+  - git
+  - curl
+  - wget
+  - unzip
+  - tree
+  - htop
+  - neovim
+  - zsh
+  - docker
+  - docker-compose
+  - terraform
+  - jq
+  - ripgrep
+  - fd
+  - bat
+  - exa
+  - github-cli
+
+debian_packages:
+  - build-essential
+  - git
+  - curl
+  - wget
+  - unzip
+  - tree
+  - htop
+  - neovim
+  - zsh
+  - docker.io
+  - docker-compose
+  - jq
+  - ripgrep
+  - fd-find
+  - bat
+
+# Git aliases
+git_aliases:
+  - { name: "alias.st", value: "status" }
+  - { name: "alias.co", value: "checkout" }
+  - { name: "alias.br", value: "branch" }
+  - { name: "alias.cm", value: "commit" }
+  - { name: "alias.lg", value: "log --oneline --graph --decorate" }
+  - { name: "alias.unstage", value: "reset HEAD --" }
+  - { name: "alias.last", value: "log -1 HEAD" }
+
+# NPM global packages
+npm_global_packages:
+  - yarn
+  - pnpm
+  - typescript
+  - eslint
+  - prettier
+  - "@vue/cli"
+  - create-react-app

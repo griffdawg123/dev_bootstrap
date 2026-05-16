@@ -1,0 +1,48 @@
+---
+- name: Configure git user name
+  git_config:
+    name: user.name
+    value: "Griffin"
+    scope: global
+  become_user: "{{ user_name }}"
+
+- name: Configure git user email
+  git_config:
+    name: user.email
+    value: "doylegriffin32@gmail.com"
+    scope: global
+  become_user: "{{ user_name }}"
+
+- name: Configure git pull behavior
+  git_config:
+    name: pull.ff
+    value: "only"
+    scope: global
+  become_user: "{{ user_name }}"
+
+- name: Configure git default branch name
+  git_config:
+    name: init.defaultBranch
+    value: "main"
+    scope: global
+  become_user: "{{ user_name }}"
+
+- name: Configure git editor
+  git_config:
+    name: core.editor
+    value: "nvim"
+    scope: global
+  become_user: "{{ user_name }}"
+
+- name: Configure git aliases
+  git_config:
+    name: "{{ item.name }}"
+    value: "{{ item.value }}"
+    scope: global
+  become_user: "{{ user_name }}"
+  loop:
+    - { name: "alias.st", value: "status" }
+    - { name: "alias.co", value: "checkout" }
+    - { name: "alias.br", value: "branch" }
+    - { name: "alias.cm", value: "commit" }
+    - { name: "alias.lg", value: "log --oneline --graph --decorate" }

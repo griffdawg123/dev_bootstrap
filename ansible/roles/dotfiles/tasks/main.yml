@@ -1,0 +1,123 @@
+---
+- name: Check if dotfiles directory exists
+  stat:
+    path: "{{ dotfiles_dir }}"
+  register: dotfiles_stat
+  become_user: "{{ user_name }}"
+
+- name: Check if stow is available
+  command: which stow
+  register: stow_available
+  failed_when: false
+  changed_when: false
+
+- name: Display dotfiles setup method
+  debug:
+    msg: |
+      Dotfiles directory: {{ dotfiles_dir }}
+      Using method: {% if stow_available.rc == 0 %}GNU Stow{% else %}Manual symlinking{% endif %}
+  when: dotfiles_stat.stat.exists
+
+# GNU Stow method (preferred)
+- name: List available stow packages in dotfiles
+  find:
+    paths: "{{ dotfiles_dir }}"
+    file_type: directory
+    depth: 1
+  register: stow_packages
+  become_user: "{{ user_name }}"
+  when:
+    - dotfiles_stat.stat.exists
+    - stow_available.rc == 0
+
+- name: Apply dotfiles using GNU Stow
+  shell: |
+    cd {{ dotfiles_dir }}
+    stow --target={{ user_home }} {{ item.path | basename }}
+  become_user: "{{ user_name }}"
+  loop: "{{ stow_packages.files }}"
+  when:
+    - dotfiles_stat.stat.exists
+    - stow_available.rc == 0
+    - stow_packages.files is defined
+  ignore_errors: yes
+  register: stow_result
+
+- name: Display stow results
+  debug:
+    msg: "Applied stow package: {{ item.item.path | basename }}"
+  loop: "{{ stow_result.results }}"
+  when:
+    - stow_result is defined
+    - item.rc is defined
+    - item.rc == 0
+
+# Fallback to manual symlinking (if stow not available)
+- name: Create symlinks for dotfiles (fallback method)
+  file:
+    src: "{{ dotfiles_dir }}/{{ item }}"
+    dest: "{{ user_home }}/.{{ item }}"
+    state: link
+    owner: "{{ user_name }}"
+    force: yes
+  become_user: "{{ user_name }}"
+  loop:
+    - gitconfig
+    - zshrc
+    - vimrc
+    - nvim
+    - aliases
+    - functions
+    - exports
+  when:
+    - dotfiles_stat.stat.exists
+    - stow_available.rc != 0
+    - (dotfiles_dir + "/" + item) is file or (dotfiles_dir + "/" + item) is directory
+  ignore_errors: yes
+
+# Run custom install script if it exists
+- name: Check for dotfiles install script
+  stat:
+    path: "{{ dotfiles_dir }}/install.sh"
+  register: install_script
+  become_user: "{{ user_name }}"
+  when: dotfiles_stat.stat.exists
+
+- name: Run dotfiles install script
+  shell: "{{ dotfiles_dir }}/install.sh"
+  args:
+    chdir: "{{ dotfiles_dir }}"
+  become_user: "{{ user_name }}"
+  when:
+    - dotfiles_stat.stat.exists
+    - install_script.stat.exists
+    - install_script.stat.executable
+  ignore_errors: yes
+
+# Backup existing configs before stow (optional)
+- name: Create backup directory for existing configs
+  file:
+    path: "{{ user_home }}/.config-backup-{{ ansible_facts['date_time']['epoch'] }}"
+    state: directory
+    owner: "{{ user_name }}"
+  become_user: "{{ user_name }}"
+  when:
+    - dotfiles_stat.stat.exists
+    - stow_available.rc == 0
+  register: backup_dir
+
+- name: Backup existing configuration files
+  shell: |
+    if [ -f {{ user_home }}/.{{ item }} ] && [ ! -L {{ user_home }}/.{{ item }} ]; then
+      mv {{ user_home }}/.{{ item }} {{ backup_dir.path }}/
+    fi
+  become_user: "{{ user_name }}"
+  loop:
+    - zshrc
+    - vimrc
+    - gitconfig
+    - bashrc
+  when:
+    - backup_dir is defined
+    - backup_dir.path is defined
+  ignore_errors: yes

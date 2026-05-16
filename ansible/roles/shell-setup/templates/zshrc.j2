@@ -1,0 +1,61 @@
+# Path to oh-my-zsh installation
+export ZSH="$HOME/.oh-my-zsh"
+
+# Theme - Powerlevel10k
+ZSH_THEME="powerlevel10k/powerlevel10k"
+
+# Plugins
+plugins=(
+    git
+    zsh-autosuggestions
+    zsh-syntax-highlighting
+    docker
+    terraform
+)
+
+# Load oh-my-zsh
+source $ZSH/oh-my-zsh.sh
+
+# User configuration
+export EDITOR='nvim'
+export BROWSER='firefox'
+
+# Aliases
+alias ll='exa -la'
+alias ls='exa'
+alias cat='bat'
+alias grep='rg'
+alias find='fd'
+
+# Load dotfiles if they exist
+if [ -d "$HOME/.dotfiles" ]; then
+    # Source any additional configs from dotfiles
+    for file in ~/.dotfiles/.{aliases,functions,exports}; do
+        [ -r "$file" ] && [ -f "$file" ] && source "$file"
+    done
+fi
+
+# Python environment setup
+if [ -d "$HOME/.pyenv" ]; then
+    export PATH="$HOME/.pyenv/bin:$PATH"
+    eval "$(pyenv init --path)"
+    eval "$(pyenv init -)"
+fi
+
+# Node.js environment setup
+if [ -d "$HOME/.nvm" ]; then
+    export NVM_DIR="$HOME/.nvm"
+    [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+    [ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+fi
+
+# Add local bin to PATH
+export PATH="$HOME/.local/bin:$PATH"
+
+# Load Powerlevel10k instant prompt (should stay close to the top)
+if [[ -r "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh" ]]; then
+  source "${XDG_CACHE_HOME:-$HOME/.cache}/p10k-instant-prompt-${(%):-%n}.zsh"
+fi
+
+# Load Powerlevel10k config
+[[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

@@ -1,0 +1,104 @@
+---
+- name: Check if zsh is installed
+  command: which zsh
+  register: zsh_installed
+  failed_when: false
+  changed_when: false
+
+- name: Set zsh as default shell for user
+  user:
+    name: "{{ user_name }}"
+    shell: /usr/bin/zsh
+  become: yes
+  when: zsh_installed.rc == 0
+
+- name: Check if oh-my-zsh is already installed
+  stat:
+    path: "{{ user_home }}/.oh-my-zsh"
+  register: oh_my_zsh_stat
+  become_user: "{{ user_name }}"
+
+- name: Install oh-my-zsh
+  shell: >
+    sh -c "$(curl -fsSL https://raw.github.com/ohmyzsh/ohmyzsh/master/tools/install.sh)" "" --unattended
+  become_user: "{{ user_name }}"
+  when: not oh_my_zsh_stat.stat.exists
+
+- name: Install zsh-autosuggestions plugin
+  git:
+    repo: https://github.com/zsh-users/zsh-autosuggestions
+    dest: "{{ user_home }}/.oh-my-zsh/custom/plugins/zsh-autosuggestions"
+    version: master
+  become_user: "{{ user_name }}"
+
+- name: Install zsh-syntax-highlighting plugin
+  git:
+    repo: https://github.com/zsh-users/zsh-syntax-highlighting
+    dest: "{{ user_home }}/.oh-my-zsh/custom/plugins/zsh-syntax-highlighting"
+    version: master
+  become_user: "{{ user_name }}"
+
+- name: Install Powerlevel10k theme
+  git:
+    repo: https://github.com/romkatv/powerlevel10k.git
+    dest: "{{ user_home }}/.oh-my-zsh/custom/themes/powerlevel10k"
+    version: master
+    depth: 1
+  become_user: "{{ user_name }}"
+
+- name: Check if .zshrc already exists in home directory
+  stat:
+    path: "{{ user_home }}/.zshrc"
+  register: existing_zshrc
+  become_user: "{{ user_name }}"
+
+- name: Check if dotfiles directory exists
+  stat:
+    path: "{{ dotfiles_dir }}"
+  register: shell_dotfiles_stat
+  become_user: "{{ user_name }}"
+
+- name: Check if dotfiles provide .zshrc (stow structure)
+  find:
+    paths: "{{ dotfiles_dir }}"
+    patterns: ".zshrc"
+    recurse: yes
+  register: dotfiles_zshrc
+  become_user: "{{ user_name }}"
+  when: shell_dotfiles_stat.stat.exists
+
+- name: Create basic .zshrc only if none exists and dotfiles doesn't provide one
+  template:
+    src: zshrc.j2
+    dest: "{{ user_home }}/.zshrc"
+    owner: "{{ user_name }}"
+    backup: yes
+  become_user: "{{ user_name }}"
+  when:
+    - not existing_zshrc.stat.exists
+    - (dotfiles_zshrc is not defined) or (dotfiles_zshrc is skipped) or (dotfiles_zshrc.files | length == 0)
+
+- name: Check if .p10k.zsh already exists in home directory
+  stat:
+    path: "{{ user_home }}/.p10k.zsh"
+  register: existing_p10k
+  become_user: "{{ user_name }}"
+
+- name: Check if dotfiles provide .p10k.zsh (stow structure)
+  find:
+    paths: "{{ dotfiles_dir }}"
+    patterns: ".p10k.zsh"
+    recurse: yes
+  register: dotfiles_p10k
+  become_user: "{{ user_name }}"
+  when: shell_dotfiles_stat.stat.exists
+
+- name: Create .p10k.zsh config only if none exists and dotfiles doesn't provide one
+  template:
+    src: p10k.zsh.j2
+    dest: "{{ user_home }}/.p10k.zsh"
+    owner: "{{ user_name }}"
+  become_user: "{{ user_name }}"
+  when:
+    - not existing_p10k.stat.exists
+    - (dotfiles_p10k is not defined) or (dotfiles_p10k is skipped) or (dotfiles_p10k.files | length == 0)

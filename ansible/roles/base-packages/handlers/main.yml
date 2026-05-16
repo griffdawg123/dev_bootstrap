@@ -1,0 +1,9 @@
+---
+- name: restart docker
+  shell: >-
+    if [[ -f /.dockerenv ]] || ! command -v systemctl >/dev/null 2>&1; then
+      echo "Skipping Docker service restart in container environment";
+    else
+      systemctl restart docker && systemctl enable docker;
+    fi
+  become: yes

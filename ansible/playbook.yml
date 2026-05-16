@@ -1,0 +1,48 @@
+---
+- name: Developer Environment Setup
+  hosts: localhost
+  connection: local
+  gather_facts: yes
+
+  vars:
+    user_name: "{{ ansible_facts['user_id'] }}"
+    user_home: "{{ ansible_facts['env']['HOME'] }}"
+    dotfiles_dir: "{{ user_home }}/.dotfiles"
+
+  pre_tasks:
+    - name: Update package cache (Arch)
+      pacman:
+        update_cache: yes
+      when: ansible_facts['os_family'] == "Archlinux"
+      become: yes
+
+    - name: Update package cache (Debian/Ubuntu)
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+      when: ansible_facts['os_family'] == "Debian"
+      become: yes
+
+  roles:
+    - role: base-packages
+      tags: ['packages', 'base']
+    - role: shell-setup
+      tags: ['shell', 'zsh']
+    - role: git-config
+      tags: ['git', 'config']
+    - role: dotfiles
+      tags: ['dotfiles', 'config']
+    - role: dev-tools
+      tags: ['dev', 'tools']
+
+  post_tasks:
+    - name: Display completion message
+      debug:
+        msg: |
+          ✅ Developer environment setup complete!
+
+          Next steps:
+          1. Restart your shell or run: source ~/.zshrc
+          2. Review dotfiles in {{ dotfiles_dir }}
+          3. Customize configs as needed
+      tags: ['always']

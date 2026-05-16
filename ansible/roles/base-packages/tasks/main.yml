@@ -1,0 +1,56 @@
+---
+- name: Install base development packages (Arch)
+  pacman:
+    name:
+      - base-devel
+      - git
+      - curl
+      - wget
+      - unzip
+      - tree
+      - htop
+      - neovim
+      - zsh
+      - docker
+      - docker-compose
+      - terraform
+      - jq
+      - ripgrep
+      - fd
+      - bat
+      - exa
+      - stow
+    state: present
+  when: ansible_facts['os_family'] == "Archlinux"
+  become: yes
+
+- name: Install base development packages (Ubuntu/Debian)
+  apt:
+    name:
+      - build-essential
+      - git
+      - curl
+      - wget
+      - unzip
+      - tree
+      - htop
+      - neovim
+      - zsh
+      - docker.io
+      - docker-compose
+      - jq
+      - ripgrep
+      - fd-find
+      - bat
+      - stow
+    state: present
+  when: ansible_facts['os_family'] == "Debian"
+  become: yes
+
+- name: Add user to docker group
+  user:
+    name: "{{ user_name }}"
+    groups: docker
+    append: yes
+  become: yes
+  notify: restart docker

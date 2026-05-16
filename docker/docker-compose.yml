@@ -1,0 +1,30 @@
+services:
+  ubuntu-test:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.ubuntu
+    container_name: workplace-bootstrap-ubuntu
+    volumes:
+      - ..:/workspace
+      - ubuntu-home:/home/testuser
+    environment:
+      - DOTFILES_REPO=https://github.com/griffdawg123/dotfiles-test.git
+    working_dir: /workspace
+    command: tail -f /dev/null  # Keep container running
+
+  arch-test:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile.arch
+    container_name: workplace-bootstrap-arch
+    volumes:
+      - ..:/workspace
+      - arch-home:/home/testuser
+    environment:
+      - DOTFILES_REPO=https://github.com/griffdawg123/dotfiles-test.git
+    working_dir: /workspace
+    command: tail -f /dev/null  # Keep container running
+
+volumes:
+  ubuntu-home:
+  arch-home:
